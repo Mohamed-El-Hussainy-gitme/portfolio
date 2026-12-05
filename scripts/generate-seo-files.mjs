@@ -4,6 +4,9 @@ import path from "node:path";
 const OUT_DIR = path.resolve(process.cwd(), "out");
 const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_ORIGIN ?? "https://elhussainy.pages.dev").replace(/\/+$/, "");
 
+// Routes that must never end up in the sitemap (not public pages).
+const EXCLUDED_PREFIXES = ["/admin"];
+
 function toPosix(p) {
   return p.split(path.sep).join("/");
 }
@@ -13,6 +16,11 @@ function normalizePath(p) {
   p = p.replace(/\/{2,}/g, "/");
   if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
   return p;
+}
+
+function isExcluded(pathname) {
+  const lower = pathname.toLowerCase();
+  return EXCLUDED_PREFIXES.some((prefix) => lower === prefix || lower.startsWith(`${prefix}/`));
 }
 
 function stripHtml(fileRel) {
@@ -99,6 +107,7 @@ async function main() {
 
     const canonicalPath = toCanonicalPath(rel);
     if (!canonicalPath) continue;
+    if (isExcluded(canonicalPath)) continue;
 
     paths.add(canonicalPath);
   }

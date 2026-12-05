@@ -30,9 +30,15 @@ const adminQueryClient = new QueryClient({
 
 // ─── RequireAdmin ─────────────────────────────────────────────────────────────
 function RequireAdmin({ children }: { children: React.ReactNode }) {
-  const { loading, isAuthenticated } = useAuth();
+  const { loading, isAuthenticated, isAdmin, signOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+
+  React.useEffect(() => {
+    if (!loading && !isAuthenticated && pathname !== '/admin/login') {
+      router.replace('/admin/login');
+    }
+  }, [loading, isAuthenticated, pathname, router]);
 
   if (loading) {
     return (
@@ -43,10 +49,35 @@ function RequireAdmin({ children }: { children: React.ReactNode }) {
   }
 
   if (!isAuthenticated) {
-    if (typeof window !== 'undefined' && pathname !== '/admin/login') {
-      router.replace('/admin/login');
-    }
     return null;
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+        <div className="max-w-md w-full bg-white border border-border rounded-2xl p-6 text-center space-y-4 shadow-sm">
+          <h2 className="text-lg font-bold text-obsidian">غير مصرح بالوصول</h2>
+          <p className="text-sm text-slate-600">
+            هذا الحساب غير مدرج ضمن قائمة المشرفين المصرّح لهم بإدارة المحتوى.
+          </p>
+          <div className="flex items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="px-4 py-2 rounded-xl bg-cobalt text-white text-sm font-semibold hover:bg-blue-700"
+            >
+              تسجيل الخروج
+            </button>
+            <a
+              href="/"
+              className="px-4 py-2 rounded-xl border border-border text-sm font-semibold text-obsidian hover:bg-slate-50"
+            >
+              العودة للموقع
+            </a>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return <>{children}</>;

@@ -8,10 +8,11 @@
   },
   "scripts": {
     "dev": "node ./node_modules/next/dist/bin/next dev",
-    "build": "node scripts/clean-out.mjs && next build && node scripts/strip-en-output.mjs && node scripts/verify-output.mjs",
+    "build": "node scripts/pull-db-fallbacks.mjs && node scripts/clean-out.mjs && next build && node scripts/strip-en-output.mjs && node scripts/generate-seo-files.mjs && node scripts/verify-output.mjs",
     "start": "node ./node_modules/next/dist/bin/next start",
-    "preview": "npm run build && npm run verify:output && wrangler pages dev out",
-    "deploy": "npm run build && npm run verify:output && wrangler pages deploy out",
+    "preview": "npm run build && wrangler pages dev out",
+    "deploy": "npm run build && wrangler pages deploy out",
+    "seo:files": "node scripts/generate-seo-files.mjs",
     "verify:output": "node scripts/verify-output.mjs",
     "smoke:deploy": "node scripts/smoke-deploy.mjs"
   },

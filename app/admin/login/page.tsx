@@ -10,7 +10,7 @@ import Link from 'next/link';
 
 export default function AdminLogin() {
   const router = useRouter();
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, isAdmin, loading, signOut } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -18,10 +18,10 @@ export default function AdminLogin() {
   const [error, setError] = useState('');
 
   React.useEffect(() => {
-    if (!loading && isAuthenticated) {
+    if (!loading && isAuthenticated && isAdmin) {
       router.replace('/admin');
     }
-  }, [isAuthenticated, loading, router]);
+  }, [isAuthenticated, isAdmin, loading, router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,6 +69,18 @@ export default function AdminLogin() {
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
+            {!loading && isAuthenticated && !isAdmin ? (
+              <div className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 space-y-2">
+                <p>هذا الحساب مسجّل الدخول حالياً لكنه لا يملك صلاحية المشرف.</p>
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="text-xs font-semibold text-amber-900 underline hover:no-underline"
+                >
+                  تسجيل الخروج والدخول بحساب آخر
+                </button>
+              </div>
+            ) : null}
             <div className="space-y-1.5">
               <label className="text-sm font-semibold text-obsidian">البريد الإلكتروني</label>
               <div className="relative">
