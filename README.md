@@ -32,6 +32,23 @@ Regenerate seed from TypeScript data:
 npx tsx src/data/generate_seed.ts
 ```
 
+## Admin access
+
+The dashboard lives at `/admin` and writes through Supabase. Two things gate it:
+
+1. **Row level security.** Only accounts listed in `public.admin_users` can write
+   content or upload media. Run `supabase/migrations/021_admin_users.sql`, insert
+   your `user_id` into `public.admin_users`, run `022_admin_lockdown_policies.sql`,
+   then turn off sign-ups in Authentication → Sign In / Providers. See
+   `supabase/MIGRATIONS.md`.
+2. **The Cloudflare Pages Function** (`functions/_middleware.ts`) redirects
+   `/admin/*` to the login page unless the session cookie is a live Supabase
+   session. Set these runtime variables on the Pages project to enable that check:
+   `SUPABASE_URL`, `SUPABASE_ANON_KEY` (both are public values, the same ones the
+   browser uses), and optionally `ADMIN_USER_IDS` (comma-separated user ids) to
+   limit the dashboard to specific accounts. Without them the middleware falls
+   back to checking that a session cookie exists.
+
 ## Dev
 
 ```bash

@@ -28,6 +28,8 @@ interface AuthState {
   loading: boolean;
   /** هل المستخدم مسجّل دخول فعلاً */
   isAuthenticated: boolean;
+  /** هل الحساب مدرج في قائمة المشرفين المسموح لهم */
+  isAdmin: boolean;
   /** تسجيل الخروج */
   signOut: () => Promise<void>;
 }
@@ -36,31 +38,73 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null);
 
+async function checkIsAdmin(userId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('admin_users')
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) {
+    // Allow fallback if 021_admin_users.sql has not been applied yet.
+    if (
+      error.code === '42P01' ||
+      error.code === 'PGRST205' ||
+      error.message?.toLowerCase().includes('admin_users')
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  return Boolean(data?.user_id);
+}
+
 // ─── Provider ────────────────────────────────────────────────────────────────
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // جلب الجلسة الحالية فور التحميل
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
+    let active = true;
+
+    const syncSession = async (nextSession: Session | null) => {
+      if (!active) return;
+      setSession(nextSession);
+      setUser(nextSession?.user ?? null);
+
+      if (!nextSession?.user) {
+        setIsAdmin(false);
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      const allowed = await checkIsAdmin(nextSession.user.id);
+      if (!active) return;
+      setIsAdmin(allowed);
       setLoading(false);
+    };
+
+    // جلب الجلسة الحالية فور التحميل
+    supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
+      void syncSession(currentSession);
     });
 
     // الاستماع لأي تغيير في حالة المصادقة (login, logout, token refresh)
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      void syncSession(nextSession);
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const signOut = useCallback(async () => {
@@ -72,6 +116,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     session,
     loading,
     isAuthenticated: !!session,
+    isAdmin,
     signOut,
   };
 
